@@ -36,18 +36,17 @@ const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
 }
 
 .chip {
-  flex: 1 1 2.6rem;
-  min-width: 2.6rem;
-  max-width: 4.5rem;
-  min-height: 38px;
-  padding: 0.3rem 0.5rem;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-text);
-  font-size: 0.9rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1;
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }

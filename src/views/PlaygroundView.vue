@@ -70,7 +70,11 @@
 
       <div class="control control-span">
         <span>Окно, ладов</span>
-        <ChipToggles v-model="span" :options="spanChipOptions" label="Окно ладов" />
+        <SpanSlider
+          v-model="span"
+          :min="fretboard.settings.minSpan"
+          :max="fretboard.settings.maxSpan"
+        />
       </div>
     </section>
 
@@ -262,7 +266,7 @@ import InstrumentPicker from '@/components/InstrumentPicker.vue'
 import ModePicker from '@/components/ModePicker.vue'
 import ChordPicker from '@/components/ChordPicker.vue'
 import TonicPicker from '@/components/TonicPicker.vue'
-import ChipToggles from '@/components/ChipToggles.vue'
+import SpanSlider from '@/components/SpanSlider.vue'
 import ShapeCard from '@/components/ShapeCard.vue'
 import ShapeDialog from '@/components/ShapeDialog.vue'
 import FullFretboard from '@/components/FullFretboard.vue'
@@ -327,18 +331,6 @@ const view = ref<ShapeView>(readShapeView())
 const showNeck = ref(readNeckVisibility())
 
 const ready = ref(false)
-const spanOptions = computed(() => {
-  const { minSpan, maxSpan } = fretboard.settings
-  const count = Math.max(0, maxSpan - minSpan + 1)
-  return Array.from({ length: count }, (_, index) => minSpan + index)
-})
-const spanChipOptions = computed(() =>
-  spanOptions.value.map(value => ({
-    value,
-    label: String(value),
-    title: `Окно шириной ${value}`
-  }))
-)
 
 const positionFilter = ref<number[]>([])
 const mutedFilter = ref<boolean[]>([])
