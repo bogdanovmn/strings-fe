@@ -38,7 +38,7 @@
               :class="entityClass(item.global)"
               :title="item.global ? 'Общий аккорд' : 'Мой аккорд'"
             >
-              <span class="chord-symbol">{{ noteLabel(item.rootNote) }}{{ item.chordSuffix }}</span>
+              <span class="chord-symbol">{{ item.rootNote }}{{ item.chordSuffix }}</span>
               <span class="chord-full-name">{{ item.chordName }}</span>
             </strong>
           </div>
@@ -97,7 +97,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import { modesStore } from '@/stores/modes'
 import { matchingStore } from '@/stores/matching'
 import type { ChordInMode } from '@/api'
-import { MAX_MIDI, MIN_MIDI, noteLabel } from '@/api'
+import { floorMod } from '@/api'
 
 const route = useRoute()
 const router = useRouter()
@@ -113,7 +113,7 @@ const availableModes = computed(() => modesStoreInstance.modes.filter(item => it
 
 function initialTonic(): number {
   const value = queryNumber('tonic')
-  return value !== null && value >= MIN_MIDI && value <= MAX_MIDI ? value : 60
+  return value !== null ? floorMod(value, 12) : 0
 }
 
 function queryString(key: string): string | null {
@@ -129,7 +129,7 @@ function queryNumber(key: string): number | null {
 }
 
 function rowKey(item: ChordInMode): string {
-  return `${item.chordId}-${item.rootMidi}-${item.degree}`
+  return `${item.chordId}-${item.rootPitchClass}-${item.degree}`
 }
 
 function entityClass(global: boolean): string {
@@ -153,7 +153,7 @@ function openShapes(item: ChordInMode) {
     query: {
       kind: 'chord',
       chordId: item.chordId,
-      tonic: String(item.rootMidi),
+      tonic: String(item.rootPitchClass),
       span: '4'
     }
   })

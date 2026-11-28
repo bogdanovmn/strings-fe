@@ -53,7 +53,7 @@
         <div v-for="item in matching.modeMatches" :key="`${item.modeId}-${item.tonicPitchClass}`" class="match-row">
           <div class="match-main">
             <strong :class="entityClass(item.global)" :title="item.global ? 'Общий лад' : 'Мой лад'">
-              <span class="tonic">{{ noteLabel(item.tonicNote) }}</span>
+              <span class="tonic">{{ item.tonicNote }}</span>
               <span>{{ item.modeName }}</span>
             </strong>
           </div>
@@ -98,7 +98,6 @@ import AppIcon from '@/components/AppIcon.vue'
 import { chordsStore } from '@/stores/chords'
 import { matchingStore } from '@/stores/matching'
 import type { ChordTonicRequest, ModeMatch } from '@/api'
-import { noteLabel } from '@/api'
 
 interface Row {
   chordId: string | null
@@ -109,7 +108,7 @@ const router = useRouter()
 const chordsStoreInstance = chordsStore()
 const matching = matchingStore()
 
-const rows = ref<Row[]>([{ chordId: null, tonic: 60 }])
+const rows = ref<Row[]>([{ chordId: null, tonic: 0 }])
 const searched = ref(false)
 
 const availableChords = computed(() => chordsStoreInstance.chords.filter(item => item.enabled))
@@ -130,7 +129,7 @@ function entityClass(global: boolean): string {
 
 function addRow() {
   if (rows.value.length >= 20) return
-  rows.value.push({ chordId: availableChords.value[0]?.id ?? null, tonic: 60 })
+  rows.value.push({ chordId: availableChords.value[0]?.id ?? null, tonic: 0 })
 }
 
 function removeRow(index: number) {
@@ -153,7 +152,7 @@ function openScale(item: ModeMatch) {
     query: {
       kind: 'scale',
       modeId: item.modeId,
-      tonic: String(60 + item.tonicPitchClass),
+      tonic: String(item.tonicPitchClass),
       span: '5'
     }
   })
@@ -164,7 +163,7 @@ function openChords(item: ModeMatch) {
     path: '/modes/chords',
     query: {
       modeId: item.modeId,
-      tonic: String(60 + item.tonicPitchClass)
+      tonic: String(item.tonicPitchClass)
     }
   })
 }

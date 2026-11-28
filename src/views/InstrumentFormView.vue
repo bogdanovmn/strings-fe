@@ -46,7 +46,7 @@ import StringTuningEditor from '@/components/StringTuningEditor.vue'
 import { instrumentsStore } from '@/stores/instruments'
 import { authStore } from '@/stores/auth'
 import type { InstrumentRequest } from '@/api'
-import { errorMessage, getInstrument, MAX_FRETS, MAX_MIDI, MAX_STRINGS, MIN_FRETS, MIN_MIDI, MIN_STRINGS } from '@/api'
+import { errorMessage, getInstrument, MAX_FRETS, MAX_PITCH_CLASS, MAX_STRINGS, MIN_FRETS, MIN_PITCH_CLASS, MIN_STRINGS } from '@/api'
 
 const props = defineProps<{ id?: string }>()
 
@@ -56,7 +56,7 @@ const instrumentsStoreInstance = instrumentsStore()
 
 const name = ref('')
 const frets = ref(24)
-const tuning = ref<number[]>([40, 45, 50, 55, 59, 64])
+const tuning = ref<number[]>([4, 9, 2, 7, 11, 4])
 const global = ref(false)
 const loading = ref(false)
 const saving = ref(false)
@@ -71,7 +71,7 @@ const valid = computed(() =>
   && frets.value <= MAX_FRETS
   && tuning.value.length >= MIN_STRINGS
   && tuning.value.length <= MAX_STRINGS
-  && tuning.value.every(midi => midi >= MIN_MIDI && midi <= MAX_MIDI)
+  && tuning.value.every(note => note >= MIN_PITCH_CLASS && note <= MAX_PITCH_CLASS)
 )
 
 async function save() {

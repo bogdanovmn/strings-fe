@@ -43,7 +43,7 @@
       >{{ fretNumber }}</text>
 
       <g v-for="(position, index) in positions" :key="`position-${index}`">
-        <title>{{ noteLabel(position.note) }} · струна {{ position.string + 1 }} · лад {{ position.fret }}</title>
+        <title>{{ position.note }} · струна {{ position.string + 1 }} · лад {{ position.fret }}</title>
         <circle
           :cx="positionX(position.fret)"
           :cy="stringY(position.string)"
@@ -61,7 +61,7 @@
           font-size="9"
           font-weight="600"
           :fill="position.fret === 0 ? 'var(--color-text)' : 'var(--color-on-primary)'"
-        >{{ noteLabel(position.note) }}</text>
+        >{{ position.note }}</text>
       </g>
 
       <g v-if="showMutes && mutedStrings.length > 0">
@@ -91,7 +91,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FretboardPosition } from '@/api'
-import { noteLabel } from '@/api'
 
 const props = withDefaults(defineProps<{
   openNotes: number[]

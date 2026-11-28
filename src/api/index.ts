@@ -59,13 +59,13 @@ export interface ChordRequest {
 
 export interface FretboardNote {
   fret: number
-  midi: number
+  pitchClass: number
   note: string
 }
 
 export interface FretboardString {
   index: number
-  openMidi: number
+  openPitchClass: number
   openNote: string
   notes: FretboardNote[]
 }
@@ -78,7 +78,7 @@ export interface FretboardGrid {
 export interface FretboardPosition {
   string: number
   fret: number
-  midi: number
+  pitchClass: number
   note: string
   degree: number
 }
@@ -106,7 +106,7 @@ export interface ChordInMode {
   chordSuffix: string
   intervals: number[]
   global: boolean
-  rootMidi: number
+  rootPitchClass: number
   rootNote: string
   degree: number
 }
@@ -147,8 +147,8 @@ export const MIN_FRETS = 12
 export const MAX_FRETS = 24
 export const MIN_STRINGS = 3
 export const MAX_STRINGS = 12
-export const MIN_MIDI = 12
-export const MAX_MIDI = 108
+export const MIN_PITCH_CLASS = 0
+export const MAX_PITCH_CLASS = 11
 
 export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -156,17 +156,8 @@ export function floorMod(value: number, mod: number): number {
   return ((value % mod) + mod) % mod
 }
 
-export function noteName(midi: number): string {
-  return NOTE_NAMES[floorMod(midi, 12)]
-}
-
-export function pitchClassName(pitchClass: number): string {
+export function noteName(pitchClass: number): string {
   return NOTE_NAMES[floorMod(pitchClass, 12)]
-}
-
-/** Removes the octave suffix from a note name returned by the backend. */
-export function noteLabel(note: string): string {
-  return note.replace(/-?\d+$/, '')
 }
 
 // ===================== API =====================

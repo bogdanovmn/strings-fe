@@ -5,7 +5,7 @@
       <h1>Аппликатуры</h1>
     </div>
     <p class="subtitle">
-      Выберите инструмент, материал и окно ладов. Открытые струны разрешены и не расширяют окно.
+      Выберите инструмент, материал и окно ладов. Открытые струны не расширяют окно и используются только при открытой тонике.
       В представлении «Гриф» над вариантами показывается весь гриф до 12 лада — его можно скрыть переключателем.
     </p>
 
@@ -272,7 +272,7 @@ const kind = ref<Kind>(parseKind(route.query.kind ?? savedForm.kind))
 const instrumentId = ref<string | null>(queryString('instrumentId') ?? savedString(savedForm.instrumentId))
 const modeId = ref<string | null>(queryString('modeId') ?? savedString(savedForm.modeId))
 const chordId = ref<string | null>(queryString('chordId') ?? savedString(savedForm.chordId))
-const tonic = ref<number>(queryNumber('tonic') ?? savedNumber(savedForm.tonic) ?? 60)
+const tonic = ref<number>(floorMod(queryNumber('tonic') ?? savedNumber(savedForm.tonic) ?? 0, 12))
 const span = ref<number>(queryNumber('span') ?? savedNumber(savedForm.span) ?? (kind.value === 'chord' ? 4 : 5))
 const view = ref<ShapeView>(readShapeView())
 const showNeck = ref(readNeckVisibility())
@@ -362,12 +362,12 @@ const neckNotes = computed<FretboardPosition[]>(() => {
   for (const string of grid.strings) {
     for (const note of string.notes) {
       if (note.fret > neckFrets.value) break
-      const degree = degreeFor.get(floorMod(note.midi - tonic.value, 12))
+      const degree = degreeFor.get(floorMod(note.pitchClass - tonic.value, 12))
       if (degree === undefined) continue
       notes.push({
         string: string.index,
         fret: note.fret,
-        midi: note.midi,
+        pitchClass: note.pitchClass,
         note: note.note,
         degree
       })
