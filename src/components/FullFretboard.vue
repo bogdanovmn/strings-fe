@@ -51,8 +51,25 @@
         fill="var(--color-muted)"
       >{{ fret }}</text>
 
-      <g v-for="(position, index) in visiblePositions" :key="`position-${index}`">
-        <title>{{ position.note }} · струна {{ position.string + 1 }} · лад {{ position.fret }}</title>
+      <g
+        v-for="(position, index) in visiblePositions"
+        :key="`position-${index}`"
+        :class="{ tonic: position.degree === 0 }"
+        :tabindex="position.degree === 0 ? 0 : undefined"
+        :role="position.degree === 0 ? 'button' : undefined"
+        :aria-label="position.degree === 0 ? tonicAriaLabel(position) : undefined"
+        @click="selectTonic(position)"
+        @keydown.enter.prevent="selectTonic(position)"
+        @keydown.space.prevent="selectTonic(position)"
+      >
+        <title>{{ positionTitle(position) }}</title>
+        <circle
+          v-if="position.degree === 0"
+          :cx="positionX(position.fret)"
+          :cy="stringY(position.string)"
+          r="14"
+          fill="transparent"
+        />
         <circle
           :cx="positionX(position.fret)"
           :cy="stringY(position.string)"
@@ -62,6 +79,15 @@
             ? (position.degree === 0 ? 'var(--color-tonic)' : 'var(--color-primary)')
             : (position.degree === 0 ? 'var(--color-primary)' : 'none')"
           stroke-width="1"
+        />
+        <circle
+          v-if="isSelected(position)"
+          :cx="positionX(position.fret)"
+          :cy="stringY(position.string)"
+          r="14"
+          fill="none"
+          stroke="var(--color-tonic)"
+          stroke-width="2"
         />
         <text
           :x="positionX(position.fret)"
@@ -78,16 +104,22 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FretboardPosition } from '@/api'
+import type { FretboardPoint, FretboardPosition } from '@/api'
 
 const props = withDefaults(defineProps<{
   openNotes: number[]
   frets: number
   positions: FretboardPosition[]
   maxFret?: number
+  selectedTonic?: FretboardPoint | null
+  tonicHint?: string
 }>(), {
-  maxFret: 12
+  maxFret: 12,
+  selectedTonic: null,
+  tonicHint: 'Показать варианты от этой тоники'
 })
+
+const emit = defineEmits<{ 'select-tonic': [position: FretboardPosition] }>()
 
 const left = 44
 const openX = left - 20
@@ -146,6 +178,29 @@ function fretCenter(fret: number): number {
 function positionX(fret: number): number {
   return fret === 0 ? openX : fretCenter(fret)
 }
+
+function selectTonic(position: FretboardPosition): void {
+  if (position.degree === 0) {
+    emit('select-tonic', position)
+  }
+}
+
+function isSelected(position: FretboardPosition): boolean {
+  return props.selectedTonic !== null
+    && props.selectedTonic.string === position.string
+    && props.selectedTonic.fret === position.fret
+}
+
+function positionTitle(position: FretboardPosition): string {
+  const label = `${position.note} · струна ${position.string + 1} · лад ${position.fret}`
+  return position.degree === 0
+    ? `${label} · ${props.tonicHint.toLowerCase()}`
+    : label
+}
+
+function tonicAriaLabel(position: FretboardPosition): string {
+  return `${position.note}, струна ${position.string + 1}, лад ${position.fret}. ${props.tonicHint}`
+}
 </script>
 
 <style scoped>
@@ -156,5 +211,18 @@ function positionX(fret: number): number {
 .full-fretboard {
   display: block;
   flex: none;
+}
+
+.tonic {
+  cursor: pointer;
+}
+
+.tonic:hover {
+  opacity: 0.82;
+}
+
+.tonic:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 4px var(--color-focus));
 }
 </style>

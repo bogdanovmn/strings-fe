@@ -26,7 +26,7 @@ const text = computed(() => {
   for (let stringIndex = count.value - 1; stringIndex >= 0; stringIndex--) {
     const stringNumber = count.value - stringIndex
     const label = props.openNotes[stringIndex] !== undefined
-      ? `${stringNumber} ${noteName(props.openNotes[stringIndex])}`.padEnd(5, ' ')
+      ? noteName(props.openNotes[stringIndex]).padEnd(5, ' ')
       : String(stringNumber).padEnd(5, ' ')
     const cells: string[] = []
     for (const position of props.positions) {

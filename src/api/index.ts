@@ -83,6 +83,11 @@ export interface FretboardPosition {
   degree: number
 }
 
+export interface FretboardPoint {
+  string: number
+  fret: number
+}
+
 export interface Fingering {
   baseFret: number
   positions: FretboardPosition[]
