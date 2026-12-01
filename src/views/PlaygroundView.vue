@@ -32,14 +32,14 @@
         <InstrumentPicker v-model="instrumentId" :instruments="availableInstruments" />
       </label>
 
-      <label v-if="kind === 'scale'" class="control">
+      <div v-if="kind === 'scale'" class="control">
         <span>Лад</span>
         <ModePicker v-model="modeId" :modes="availableModes" />
-      </label>
-      <label v-else class="control">
+      </div>
+      <div v-else class="control">
         <span>Аккорд</span>
-        <ChordPicker v-model="chordId" :chords="availableChords" />
-      </label>
+        <ChordPicker v-model="chordId" :chords="availableChords" :tonic="tonic" />
+      </div>
 
       <div class="control">
         <span>Представление</span>
@@ -65,7 +65,7 @@
 
       <div class="control control-tonic">
         <span>Тоника</span>
-        <TonicPicker v-model="tonic" variant="chips" />
+        <TonicPicker v-model="tonic" />
       </div>
 
       <div class="control control-span">
@@ -278,7 +278,7 @@ import { modesStore } from '@/stores/modes'
 import { chordsStore } from '@/stores/chords'
 import { fretboardStore } from '@/stores/fretboard'
 import type { Fingering, FretboardPoint, FretboardPosition } from '@/api'
-import { floorMod, noteName } from '@/api'
+import { chordSymbol, floorMod, noteName } from '@/api'
 
 type Kind = 'scale' | 'arpeggio' | 'chord'
 type ShapeView = 'fretboard' | 'tablature'
@@ -379,7 +379,7 @@ const materialLabel = computed(() => {
       : null
   }
   return selectedChord.value
-    ? `${noteName(tonic.value)}${selectedChord.value.suffix} · ${selectedChord.value.name}`
+    ? `${chordSymbol(tonic.value, selectedChord.value.suffix)} · ${selectedChord.value.name}`
     : null
 })
 
@@ -438,9 +438,12 @@ const neckNotes = computed<FretboardPosition[]>(() => {
 })
 
 // After the 12th fret the fretboard repeats structurally, so shapes whose leftmost note is above it are not shown.
-const visibleFingerings = computed(() =>
-  (fretboard.fingerings?.items ?? []).filter(fingering => lowestFret(fingering) <= 12)
-)
+// Chord shapes are grouped by position: open shapes first, then positions 1, 2, 3...
+const visibleFingerings = computed(() => {
+  const items = (fretboard.fingerings?.items ?? [])
+    .filter(fingering => lowestFret(fingering) <= 12)
+  return isChord.value ? items.slice().sort((first, second) => positionKey(first) - positionKey(second)) : items
+})
 
 const positionOptions = computed<FilterOption[]>(() => {
   const counts = new Map<number, number>()
@@ -905,8 +908,8 @@ h1 {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.6rem 1.1rem;
+  align-items: stretch;
+  gap: 0.6rem;
   margin-bottom: 0.9rem;
   padding: 0.75rem;
   border: 1px solid var(--color-border);
@@ -917,7 +920,11 @@ h1 {
 .filter-group {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
+  padding: 0.45rem 0.7rem 0.55rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg);
 }
 
 .filter-label {
@@ -941,7 +948,7 @@ h1 {
   padding: 0.25rem 0.55rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.8rem;
   cursor: pointer;
@@ -965,7 +972,8 @@ h1 {
 }
 
 .filter-reset {
-  align-self: flex-end;
+  align-self: center;
+  margin-left: auto;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--color-border);
   border-radius: 6px;

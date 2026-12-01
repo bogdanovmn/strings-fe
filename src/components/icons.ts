@@ -13,6 +13,7 @@ export type IconName =
   | 'trash'
   | 'plus'
   | 'menu'
+  | 'chevron-down'
   | 'close'
   | 'login'
   | 'logout'

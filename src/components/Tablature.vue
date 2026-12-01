@@ -26,8 +26,8 @@ const text = computed(() => {
   for (let stringIndex = count.value - 1; stringIndex >= 0; stringIndex--) {
     const stringNumber = count.value - stringIndex
     const label = props.openNotes[stringIndex] !== undefined
-      ? noteName(props.openNotes[stringIndex]).padEnd(5, ' ')
-      : String(stringNumber).padEnd(5, ' ')
+      ? noteName(props.openNotes[stringIndex])
+      : String(stringNumber)
     const cells: string[] = []
     for (const position of props.positions) {
       if (position.string === stringIndex) {
@@ -36,7 +36,8 @@ const text = computed(() => {
         cells.push('---')
       }
     }
-    rows.push(`${label}|${cells.join('')}|`)
+    // Note names are right-aligned in two characters, so exactly one space stays before the nut.
+    rows.push(`${label.padStart(2, ' ')} |${cells.join('')}|`)
   }
   return rows.join('\n')
 })

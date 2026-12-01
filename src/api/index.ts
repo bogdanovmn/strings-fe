@@ -165,6 +165,10 @@ export function noteName(pitchClass: number): string {
   return NOTE_NAMES[floorMod(pitchClass, 12)]
 }
 
+export function chordSymbol(tonic: number, suffix: string): string {
+  return `${noteName(tonic)}${suffix}`
+}
+
 // ===================== API =====================
 
 export function getBackendVersion(): Promise<AppVersion> {

@@ -13,7 +13,7 @@
         <span class="row-index">{{ index + 1 }}</span>
         <div class="row-control grow">
           <span>Аккорд</span>
-          <ChordPicker v-model="row.chordId" :chords="availableChords" />
+          <ChordPicker v-model="row.chordId" :chords="availableChords" :tonic="row.tonic" />
         </div>
         <div class="row-control">
           <span>Тоника аккорда</span>

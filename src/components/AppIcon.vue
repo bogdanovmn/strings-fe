@@ -107,6 +107,10 @@
       <line x1="4" y1="18" x2="20" y2="18" />
     </template>
 
+    <template v-else-if="name === 'chevron-down'">
+      <polyline points="6 9 12 15 18 9" />
+    </template>
+
     <template v-else-if="name === 'close'">
       <line x1="6" y1="6" x2="18" y2="18" />
       <line x1="18" y1="6" x2="6" y2="18" />
