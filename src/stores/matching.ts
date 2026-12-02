@@ -8,6 +8,7 @@ export const matchingStore = defineStore('matchingStore', () => {
   const modeMatches = ref<ModeMatch[]>([])
   const isLoading = ref(false)
   const error = ref<string | null>(null)
+  let sequence = 0
 
   async function loadChordsInMode(modeId: string, tonic: number): Promise<void> {
     isLoading.value = true
@@ -23,17 +24,32 @@ export const matchingStore = defineStore('matchingStore', () => {
   }
 
   async function findModes(chords: ChordTonicRequest[]): Promise<void> {
+    const current = ++sequence
     isLoading.value = true
     error.value = null
     try {
-      modeMatches.value = await api.matchModes(chords)
+      const matches = await api.matchModes(chords)
+      if (current === sequence) {
+        modeMatches.value = matches
+      }
     } catch (e) {
-      modeMatches.value = []
-      error.value = e instanceof Error ? e.message : 'Не удалось подобрать лады'
+      if (current === sequence) {
+        modeMatches.value = []
+        error.value = e instanceof Error ? e.message : 'Не удалось подобрать лады'
+      }
     } finally {
-      isLoading.value = false
+      if (current === sequence) {
+        isLoading.value = false
+      }
     }
   }
 
-  return { chordsInMode, modeMatches, isLoading, error, loadChordsInMode, findModes }
+  function clearMatches(): void {
+    sequence++
+    modeMatches.value = []
+    error.value = null
+    isLoading.value = false
+  }
+
+  return { chordsInMode, modeMatches, isLoading, error, loadChordsInMode, findModes, clearMatches }
 })

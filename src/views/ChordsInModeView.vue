@@ -26,57 +26,17 @@
     </div>
 
     <template v-else-if="matching.chordsInMode.length > 0">
-      <div class="list-meta">
-        <span class="count">аккордов: {{ matching.chordsInMode.length }}</span>
-      </div>
-
-      <div class="chord-list">
-        <div v-for="item in matching.chordsInMode" :key="rowKey(item)" class="chord-row">
-          <div class="chord-main">
-            <strong
-              class="chord-name"
-              :class="entityClass(item.global)"
-              :title="item.global ? 'Общий аккорд' : 'Мой аккорд'"
-            >
-              <span class="chord-symbol">{{ item.rootNote }}{{ item.chordSuffix }}</span>
-              <span class="chord-full-name">{{ item.chordName }}</span>
-            </strong>
-          </div>
-
-          <div class="row-actions">
-            <div class="info-wrap">
-              <button
-                type="button"
-                class="icon-action"
-                title="Ступень и структура"
-                aria-label="Ступень и структура"
-                :aria-expanded="openInfo === rowKey(item)"
-                @click="toggleInfo(item)"
-              >
-                <AppIcon name="info" />
-              </button>
-              <div v-if="openInfo === rowKey(item)" class="info-popover" role="dialog">
-                <div class="info-line">
-                  <span>Ступень</span>
-                  <strong>{{ item.degree + 1 }}</strong>
-                </div>
-                <div class="info-line">
-                  <span>Структура</span>
-                  <code>{{ degrees(item.intervals) }}</code>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="icon-action"
-              title="Аппликатуры"
-              aria-label="Аппликатуры"
-              @click="openShapes(item)"
-            >
-              <AppIcon name="shapes" />
-            </button>
-          </div>
+      <div class="tonic-groups">
+        <div v-for="group in groups" :key="group.pitchClass" class="tile-row">
+          <ChordTile
+            v-for="item in group.chords"
+            :key="rowKey(item)"
+            :label="item.rootNote + item.chordSuffix"
+            :hue="hueOf(item)"
+            :title="`${item.chordName} — открыть аппликатуры`"
+            clickable
+            @open="openShapes(item)"
+          />
         </div>
       </div>
     </template>
@@ -91,25 +51,61 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import ChordTile from '@/components/ChordTile.vue'
 import ModePicker from '@/components/ModePicker.vue'
 import TonicPicker from '@/components/TonicPicker.vue'
-import AppIcon from '@/components/AppIcon.vue'
 import { modesStore } from '@/stores/modes'
+import { chordsStore } from '@/stores/chords'
 import { matchingStore } from '@/stores/matching'
+import { chordHue } from '@/chordColor'
 import type { ChordInMode } from '@/api'
 import { floorMod } from '@/api'
+
+interface TonicGroup {
+  pitchClass: number
+  chords: ChordInMode[]
+}
 
 const route = useRoute()
 const router = useRouter()
 const modesStoreInstance = modesStore()
+const chordsStoreInstance = chordsStore()
 const matching = matchingStore()
 
 const modeId = ref<string | null>(queryString('modeId'))
 const tonic = ref(initialTonic())
 const ready = ref(false)
-const openInfo = ref<string | null>(null)
 
 const availableModes = computed(() => modesStoreInstance.modes.filter(item => item.enabled))
+
+const typeIndexes = computed(() => {
+  const result = new Map<string, number>()
+  chordsStoreInstance.chords.forEach((chord, index) => result.set(chord.id, index))
+  return result
+})
+
+function hueOf(item: ChordInMode): number {
+  return chordHue(
+    typeIndexes.value.get(item.chordId) ?? 0,
+    chordsStoreInstance.chords.length,
+    item.rootPitchClass
+  )
+}
+
+const groups = computed<TonicGroup[]>(() => {
+  const result = new Map<number, ChordInMode[]>()
+  for (const item of matching.chordsInMode) {
+    const chords = result.get(item.rootPitchClass)
+    if (chords) {
+      chords.push(item)
+    } else {
+      result.set(item.rootPitchClass, [item])
+    }
+  }
+  return [...result.entries()]
+    .sort(([first], [second]) => first - second)
+    .map(([pitchClass, chords]) => ({ pitchClass, chords }))
+})
 
 function initialTonic(): number {
   const value = queryNumber('tonic')
@@ -132,21 +128,6 @@ function rowKey(item: ChordInMode): string {
   return `${item.chordId}-${item.rootPitchClass}-${item.degree}`
 }
 
-function entityClass(global: boolean): string {
-  return global ? 'entity-global' : 'entity-own'
-}
-
-function degrees(intervals: number[]): string {
-  const result = [0]
-  intervals.forEach((step, index) => result.push(result[index] + step))
-  return result.join(' · ')
-}
-
-function toggleInfo(item: ChordInMode) {
-  const key = rowKey(item)
-  openInfo.value = openInfo.value === key ? null : key
-}
-
 function openShapes(item: ChordInMode) {
   router.push({
     path: '/playground',
@@ -161,12 +142,11 @@ function openShapes(item: ChordInMode) {
 
 async function load(): Promise<void> {
   if (!modeId.value) return
-  openInfo.value = null
   await matching.loadChordsInMode(modeId.value, tonic.value)
 }
 
 onMounted(async () => {
-  await modesStoreInstance.load()
+  await Promise.all([modesStoreInstance.load(), chordsStoreInstance.load()])
   const requestedModeId = modeId.value
   modeId.value = availableModes.value.find(item => item.id === requestedModeId)?.id
     ?? availableModes.value[0]?.id
@@ -202,7 +182,7 @@ h1 {
 
 .controls {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 1rem;
@@ -225,107 +205,17 @@ h1 {
   color: var(--color-muted);
 }
 
-.list-meta {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.45rem;
-}
-
-.count {
-  color: var(--color-muted);
-  font-size: 0.88rem;
-}
-
-.chord-list {
+.tonic-groups {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 1.4rem;
 }
 
-.chord-row {
+.tile-row {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.5rem 0.8rem;
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface);
-}
-
-.chord-main {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  margin-right: auto;
-  min-width: 0;
-}
-
-.chord-name {
-  display: inline-flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  overflow-wrap: anywhere;
-}
-
-.chord-tonic {
-  font-size: 1.05em;
-  font-weight: 100;
-  color: var(--color-overlay)
-}
-
-.chord-symbol {
-  font-size: 1.05em;
-}
-
-.chord-full-name {
-  color: var(--color-muted);
-  font-size: 0.85em;
-  font-weight: 400;
-}
-
-.row-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.info-wrap {
-  position: relative;
-}
-
-.info-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 210px;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 8px;
-  background: var(--color-surface);
-  box-shadow: 0 10px 24px var(--color-overlay);
-  font-size: 0.85rem;
-}
-
-.info-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.info-line > span {
-  color: var(--color-muted);
-}
-
-.info-line code {
-  color: var(--color-text);
-  white-space: nowrap;
+  justify-content: center;
+  gap: 1rem;
 }
 
 .error {
